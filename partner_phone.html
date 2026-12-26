@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>极简微信 · 第二台手机（电脑实时联调端）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #1C232D;
+      color: #111418;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .guide-card {
+      width: 320px;
+      background: #252E3B;
+      color: #E2E8F0;
+      border: 1px solid #384456;
+      border-radius: 14px;
+      padding: 20px;
+      line-height: 1.65;
+    }
+    .guide-card h2 { font-size: 18px; color: #FFF; margin-bottom: 8px; }
+    .guide-card p, .guide-card li { font-size: 13px; color: #CBD5E0; }
+    .guide-card ol { padding-left: 18px; margin: 10px 0; }
+    .guide-card li { margin-bottom: 6px; }
+    .room-pill {
+      display: inline-block;
+      background: #07C160;
+      color: #FFF;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 5px;
+      font-size: 15px;
+      letter-spacing: 1px;
+    }
+    .phone {
+      width: 390px;
+      height: 780px;
+      background: #E6EBF1;
+      border: 10px solid #0F1216;
+      border-radius: 34px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .header {
+      background: #FFFFFF;
+      border-bottom: 1px solid #D5DCE5;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .title { font-size: 23px; font-weight: 800; }
+    .status { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #E53E3E; }
+    .dot.ok { background: #07C160; }
+    .pair-bar {
+      background: #F8FAFC;
+      border-bottom: 1px solid #D5DCE5;
+      padding: 10px 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pair-bar input {
+      border: 1.5px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 15px;
+      font-weight: 700;
+      min-width: 0;
+    }
+    .btn-connect {
+      background: #07C160;
+      color: #FFF;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .msg-who { font-size: 12px; color: #64748B; margin-bottom: 4px; font-weight: 700; }
+    .bubble {
+      padding: 12px 15px;
+      border-radius: 10px;
+      font-size: 19px;
+      line-height: 1.45;
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      word-break: break-word;
+    }
+    .me .bubble { background: #95EC69; color: #111418; }
+    .other .bubble { background: #FFFFFF; color: #111418; border: 1px solid #D5DCE5; }
+    .voice-bubble {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 130px;
+    }
+    .footer {
+      background: #FFFFFF;
+      border-top: 1.5px solid #D5DCE5;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .text-input {
+      flex: 1;
+      height: 50px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 0 12px;
+      font-size: 18px;
+    }
+    .btn-send {
+      height: 50px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 6px;
+      background: #07C160;
+      color: #FFF;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-voice {
+      height: 50px;
+      padding: 0 14px;
+      border: 1.5px solid #07C160;
+      border-radius: 6px;
+      background: #F0FFF4;
+      color: #07C160;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn-voice.rec {
+      background: #C62828;
+      border-color: #C62828;
+      color: #FFF;
+    }
+  </style>
+</head>
+<body>
+  <aside class="guide-card">
+    <h2>📱 双机实时联调指南</h2>
+    <p>右侧就是模拟的<strong>「第二台手机（家人手机）」</strong>，与安卓模拟器里的 <strong>「微信」APK</strong> 共用完全一致的 <strong>AES-256-GCM 端到端加密 + MQTT WSS</strong> 协议。</p>
+    <ol>
+      <li>右侧默认已填好联调配对码 <span class="room-pill">886622</span>，打开页面会自动连上。</li>
+      <li>在桌面安卓模拟器里打开「微信」→ 点进默认示例好友「家人」（或点「+ 添加好友」填入配对码 <strong>886622</strong>）。</li>
+      <li>两边现在就可以<strong>跨网实时互发大字消息 & 真实麦克风语音</strong>！</li>
+    </ol>
+    <p style="color:#90CDF4;">注：所有文字与语音在本地经 AES-256-GCM 加密后传输，中转节点无法解密任何内容。</p>
+  </aside>
+
+  <main class="phone">
+    <header class="header">
+      <div class="title">微信 · 家人端</div>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
+    </header>
+
+    <div class="pair-bar">
+      <input id="myNameInput" style="width:86px" value="孙子" placeholder="我的称呼" />
+      <input id="roomInput" style="flex:1" value="886622" placeholder="6位配对码" />
+      <button class="btn-connect" onclick="connectRoom()">连接</button>
+    </div>
+
+    <div class="chat-list" id="chatList"></div>
+
+    <footer class="footer">
+      <button class="btn-voice" id="voiceBtn" onmousedown="startRec()" onmouseup="stopRec()" onmouseleave="if(recording)stopRec()">🎙 按住说话</button>
+      <input class="text-input" id="msgInput" placeholder="输入消息…" onkeydown="if(event.key==='Enter')sendText()" />
+      <button class="btn-send" onclick="sendText()">发送</button>
+    </footer>
+  </main>
+
+  <script>
+    const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+    const myDeviceId = 'web-' + Math.random().toString(36).slice(2, 10);
+    let ws = null, pingTimer = null, pktId = 1;
+    let currentTopic = null, currentAesKey = null;
+    const seenIds = new Set();
+    let mediaRecorder = null, audioChunks = [], recStart = 0, recording = false;
+
+    function encUtf8(str) { return new TextEncoder().encode(str); }
+    function decUtf8(buf) { return new TextDecoder().decode(buf); }
+
+    async function sha256Bytes(str) {
+      const hash = await crypto.subtle.digest('SHA-256', encUtf8(str));
+      return new Uint8Array(hash);
+    }
+    async function sha256Hex(str) {
+      const bytes = await sha256Bytes(str);
+      return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function deriveRoom(code) {
+      const norm = code.trim().toUpperCase();
+      const topic = 'jdchat/v1/' + (await sha256Hex('jdchat-topic:' + norm)).slice(0, 24);
+      const rawKey = await sha256Bytes('jdchat-e2ee:' + norm);
+      const aesKey = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      return { topic, aesKey };
+    }
+
+    async function encryptPayload(obj) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const pt = encUtf8(JSON.stringify(obj));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, currentAesKey, pt));
+      const out = new Uint8Array(12 + ct.length);
+      out.set(iv, 0);
+      out.set(ct, 12);
+      return out;
+    }
+
+    async function decryptPayload(bytes) {
+      if (bytes.length < 28) return null;
+      const iv = bytes.slice(0, 12);
+      const ct = bytes.slice(12);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, currentAesKey, ct);
+      return JSON.parse(decUtf8(pt));
+    }
+
+    // ================= 极简纯 JS MQTT 3.1.1 编解码（与安卓端完全一致） =================
+    function encodeVarLen(len) {
+      const out = [];
+      do {
+        let d = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) d |= 128;
+        out.push(d);
+      } while (len > 0);
+      return out;
+    }
+    function encodeStr(str) {
+      const b = encUtf8(str);
+      return [(b.length >> 8) & 0xFF, b.length & 0xFF, ...b];
+    }
+    function buildConnect(clientId) {
+      const vh = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30]; // MQTT 3.1.1, cleanSession=1, keepAlive=30
+      const pl = encodeStr(clientId);
+      const body = [...vh, ...pl];
+      return new Uint8Array([0x10, ...encodeVarLen(body.length), ...body]);
+    }
+    function buildSubscribe(id, topic) {
+      const body = [(id >> 8) & 0xFF, id & 0xFF, ...encodeStr(topic), 1]; // QoS 1
+      return new Uint8Array([0x82, ...encodeVarLen(body.length), ...body]);
+    }
+    function buildPublish(topic, payloadBytes, id) {
+      const tBytes = encodeStr(topic);
+      const vh = [...tBytes, (id >> 8) & 0xFF, id & 0xFF];
+      const remLen = vh.length + payloadBytes.length;
+      const header = [0x32, ...encodeVarLen(remLen), ...vh]; // PUBLISH QoS 1
+      const pkt = new Uint8Array(header.length + payloadBytes.length);
+      pkt.set(header, 0);
+      pkt.set(payloadBytes, header.length);
+      return pkt;
+    }
+    function buildPubAck(id) { return new Uint8Array([0x40, 2, (id >> 8) & 0xFF, id & 0xFF]); }
+    function buildPingReq() { return new Uint8Array([0xC0, 0]); }
+
+    function setStatus(ok, text) {
+      document.getElementById('dot').className = 'dot' + (ok ? ' ok' : '');
+      document.getElementById('statusText').textContent = text;
+    }
+
+    async function connectRoom() {
+      const code = document.getElementById('roomInput').value.trim();
+      if (!code) return alert('请输入配对码');
+      const derived = await deriveRoom(code);
+      currentTopic = derived.topic;
+      currentAesKey = derived.aesKey;
+
+      if (ws) { try { ws.close(); } catch {} }
+      clearInterval(pingTimer);
+      setStatus(false, '连接中…');
+
+      ws = new WebSocket(BROKER_URL, 'mqtt');
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        ws.send(buildConnect('jdweb_' + myDeviceId));
+      };
+      ws.onmessage = async (ev) => {
+        const buf = new Uint8Array(ev.data);
+        let offset = 0;
+        while (offset < buf.length) {
+          const type = buf[offset] >> 4;
+          const flags = buf[offset] & 0x0F;
+          let mult = 1, remLen = 0, idx = offset + 1, b;
+          do {
+            b = buf[idx++];
+            remLen += (b & 127) * mult;
+            mult *= 128;
+          } while ((b & 128) !== 0);
+          const pktEnd = idx + remLen;
+          const body = buf.slice(idx, pktEnd);
+          offset = pktEnd;
+
+          if (type === 2) { // CONNACK
+            setStatus(true, '已加密连接 (' + code + ')');
+            ws.send(buildSubscribe(pktId++, currentTopic));
+            pingTimer = setInterval(() => {
+              if (ws && ws.readyState === 1) ws.send(buildPingReq());
+            }, 25000);
+          } else if (type === 3) { // PUBLISH
+            const qos = (flags >> 1) & 3;
+            const tLen = (body[0] << 8) | body[1];
+            let pStart = 2 + tLen;
+            if (qos > 0) {
+              const pid = (body[pStart] << 8) | body[pStart + 1];
+              pStart += 2;
+              ws.send(buildPubAck(pid));
+            }
+            const rawPayload = body.slice(pStart);
+            try {
+              const msg = await decryptPayload(rawPayload);
+              if (msg && msg.id && !seenIds.has(msg.id)) {
+                seenIds.add(msg.id);
+                renderMessage(msg, msg.senderId === myDeviceId);
+              }
+            } catch (e) { console.warn('decrypt skip', e); }
+          }
+        }
+      };
+      ws.onerror = () => setStatus(false, '连接失败');
+      ws.onclose = () => { clearInterval(pingTimer); setStatus(false, '已断开'); };
+    }
+
+    async function sendObj(obj) {
+      if (!ws || ws.readyState !== 1) return alert('尚未连上中转服务器，请点「连接」');
+      seenIds.add(obj.id);
+      renderMessage(obj, true);
+      const encrypted = await encryptPayload(obj);
+      ws.send(buildPublish(currentTopic, encrypted, pktId++));
+    }
+
+    async function sendText() {
+      const inp = document.getElementById('msgInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      await sendObj({
+        id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        senderId: myDeviceId,
+        senderName: document.getElementById('myNameInput').value.trim() || '家人',
+        type: 'text',
+        text: txt,
+        ts: Date.now()
+      });
+    }
+
+    async function startRec() {
+      if (recording) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm;codecs=opus';
+        mediaRecorder = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 });
+        audioChunks = [];
+        recStart = Date.now();
+        recording = true;
+        document.getElementById('voiceBtn').classList.add('rec');
+        document.getElementById('voiceBtn').textContent = '松开发送…';
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+          const blob = new Blob(audioChunks, { type: mime });
+          const ab = await blob.arrayBuffer();
+          const bytes = new Uint8Array(ab);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          await sendObj({
+            id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            senderId: myDeviceId,
+            senderName: document.getElementById('myNameInput').value.trim() || '家人',
+            type: 'voice',
+            voiceB64: btoa(bin),
+            voiceMime: mime.includes('mp4') ? 'audio/mp4' : 'audio/webm',
+            duration: dur,
+            ts: Date.now()
+          });
+        };
+        mediaRecorder.start();
+      } catch (e) {
+        alert('请允许浏览器使用麦克风才能发语音：' + e.message);
+      }
+    }
+
+    function stopRec() {
+      if (!recording) return;
+      recording = false;
+      document.getElementById('voiceBtn').classList.remove('rec');
+      document.getElementById('voiceBtn').textContent = '🎙 按住说话';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    }
+
+    function renderMessage(msg, isMe) {
+      const list = document.getElementById('chatList');
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (isMe ? 'me' : 'other');
+      const who = document.createElement('div');
+      who.className = 'msg-who';
+      who.textContent = isMe ? '我' : (msg.senderName || '对方');
+      row.appendChild(who);
+
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      if (msg.type === 'voice' && msg.voiceB64) {
+        b.classList.add('voice-bubble');
+        b.textContent = `🔊 语音 ${msg.duration || 1}"（点击播放）`;
+        b.onclick = () => {
+          const mime = msg.voiceMime || 'audio/mp4';
+          const audio = new Audio(`data:${mime};base64,${msg.voiceB64}`);
+          audio.play().catch(e => alert('播放失败: ' + e.message));
+        };
+      } else {
+        b.textContent = msg.text || '';
+      }
+      row.appendChild(b);
+      list.appendChild(row);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    connectRoom();
+  </script>
+</body>
+</html>
